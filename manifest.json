@@ -1,0 +1,1 @@
+{"name": "El rincón de Maria", "short_name": "Mi rincón", "start_url": "./", "display": "standalone", "background_color": "#fff6f9", "theme_color": "#c2477a", "icons": [{"src": "icon.png", "sizes": "512x512", "type": "image/png"}]}
