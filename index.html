@@ -32,6 +32,10 @@ progress{width:90px;accent-color:var(--accent)}textarea{width:100%}
 dialog{border:1px solid var(--soft);border-radius:18px;background:var(--card);color:var(--ink);max-width:94vw;text-align:center}dialog img{max-width:100%;max-height:68vh}figure img{cursor:pointer}
 .scroll{overflow-x:auto}.cal{min-width:700px;grid-template-columns:repeat(7,minmax(0,1fr))}.cal button{min-height:110px;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;text-align:left;padding:6px;gap:3px;overflow:hidden}.cal.sem button{min-height:260px}.cal small.ev{display:block;background:var(--soft);color:var(--ink);border-radius:6px;padding:1px 5px;overflow-wrap:anywhere;opacity:1}button:disabled{opacity:.4}.sobre progress{width:100%}
 .mini{display:grid;grid-template-columns:repeat(7,minmax(0,44px));gap:3px;margin-top:6px}.mini button{padding:4px 0;font-size:.85rem}.ev{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab}.destino{outline:3px solid var(--accent)}.arrastrando{opacity:.4}
+.habitos{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:12px;align-items:start}.cabeza{display:flex;gap:6px;align-items:center}.cabeza h3{flex:1;margin:0;font-size:1.5rem;overflow-wrap:anywhere}
+.resumen{display:flex;gap:14px;align-items:center;margin:14px 0}.anillo{width:84px;height:84px;flex:none;border-radius:50%;background:conic-gradient(var(--accent) var(--p),var(--soft) 0);display:grid;place-items:center}.anillo span{width:66px;height:66px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-weight:700}
+.nav-sem{display:flex;justify-content:space-between;align-items:center;margin:8px 0;gap:8px}
+.mini{grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.mini button{aspect-ratio:1;border-radius:50%;padding:0;line-height:1.05;min-width:0}.mini button.on{background:var(--accent);color:var(--bg)}.mini button.no{border:2px dashed var(--accent)}form{align-items:flex-end}
 </style>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
@@ -66,17 +70,18 @@ if(k=='habitos')extra=habito(x);
 return`<div class="row ${x.ok?'done':''}">${k=='tareas'?`<input type="checkbox" data-a="ok" data-id="${x.id}" ${x.ok?'checked':''} aria-label="Completar">`:''}<span>${esc(x.t)} <small>${info}</small>${x.x?'<br>'+esc(x.x):''}${extra}</span>${k=='metas'?`<progress max="100" value="${+x.n||0}"></progress>`:''}<button data-a="edit" data-k="${k}" data-id="${x.id}" aria-label="Editar">✏️</button><button data-a="del" data-k="${k}" data-id="${x.id}">${arm==x.id?'¿Borrar?':'🗑️'}</button></div>`};
 let hm=0,hw=0;
 function habito(x){const h=x.days||{},fr=x.fr||'Diario',hoy=iso(),M0=new Date;M0.setDate(1);M0.setMonth(M0.getMonth()+hm);const y=M0.getFullYear(),m=M0.getMonth();
-const btn=(v,txt)=>`<button data-a="hab" data-id="${x.id}" data-v="${v}" class="${h[v]===true?'on':''}" ${v>hoy?'disabled':''}>${txt}${h[v]===true?' ✓':h[v]=='x'?' ✗':''}</button>`;
+const btn=(v,txt)=>`<button data-a="hab" data-id="${x.id}" data-v="${v}" class="${h[v]===true?'on':h[v]=='x'?'no':''}" aria-label="${v}" ${v>hoy?'disabled':''}>${txt}${h[v]===true?' ✓':h[v]=='x'?' ✗':''}</button>`;
 let cuerpo,hechos,goal=+x.n||0,periodo;
 if(fr=='Anual'){const L=(x.log||[]).filter(l=>l.f.startsWith(y+'')).sort((a,b)=>a.f.localeCompare(b.f));hechos=L.length;periodo='en '+y;
 cuerpo=`<form data-k="registro" data-h="${x.id}"><input name="f" type="date" value="${hoy}" required aria-label="Fecha"><input name="t" placeholder="Cuál (p. ej. título)"><button class="main">Sumar 1</button></form>`+L.map(l=>`<div class="row"><span>${l.f} ${esc(l.t)}</span><button data-a="unlog" data-id="${x.id}" data-v="${l.id}" aria-label="Quitar">✕</button></div>`).join('')}
 else if(fr=='Semanal'){const d=new Date;d.setDate(d.getDate()-(d.getDay()+6)%7+hw*7);const W=[0,1,2,3,4,5,6].map(i=>{const e=new Date(d);e.setDate(e.getDate()+i);return iso(e)});
 hechos=W.filter(v=>h[v]===true).length;periodo='la semana del '+d.getDate()+'/'+(d.getMonth()+1);
-cuerpo=`<button data-a="hw" data-v="-1">‹ Semana</button> <button data-a="hw" data-v="1">Semana ›</button><div class="mini">${W.map((v,i)=>btn(v,'LMXJVSD'[i])).join('')}</div>`}
+cuerpo=`<div class="nav-sem"><button data-a="hw" data-v="-1" aria-label="Semana anterior">‹</button><span>Semana</span><button data-a="hw" data-v="1" aria-label="Semana siguiente">›</button></div><div class="mini">${W.map((v,i)=>btn(v,'<small>'+'LMXJVSD'[i]+'</small><br>'+at(v).getDate())).join('')}</div>`}
 else{const dias=new Date(y,m+1,0).getDate(),V=Array.from({length:dias},(_,i)=>iso(new Date(y,m,i+1)));hechos=V.filter(v=>h[v]===true).length;
 periodo='en '+M0.toLocaleDateString('es-ES',{month:'long',year:'numeric'});if(fr=='Diario')goal=goal||dias;
 cuerpo=(fr=='Diario'?`<p>Hoy: <button data-a="marca" data-id="${x.id}" data-v="v" class="${h[hoy]===true?'on':''}">✓</button> <button data-a="marca" data-id="${x.id}" data-v="x" class="${h[hoy]=='x'?'on':''}">✗</button></p>`:'')+`<div class="mini">${'<i></i>'.repeat((M0.getDay()+6)%7)}${V.map((v,i)=>btn(v,i+1)).join('')}</div>`}
-return`<p><small>${fr}: ${hechos}${goal?' de '+goal:''} ${periodo}</small> <progress max="${goal||hechos||1}" value="${hechos}"></progress></p>${cuerpo}`}
+const pct=goal?Math.min(100,Math.round(hechos/goal*100)):0;
+return`<div class="resumen"><div class="anillo" style="--p:${pct}%"><span>${hechos}${goal?'/'+goal:''}</span></div><div><b>${goal&&hechos>=goal?'¡Objetivo cumplido! 🎉':goal?'Faltan '+(goal-hechos):'Sin objetivo'}</b><br><small>${fr} · ${periodo}</small></div></div>${cuerpo}`}
 const sorted=k=>[...list(k)].sort((a,b)=>(a.ok?1:0)-(b.ok?1:0)||String(a.f||'9').localeCompare(b.f||'9'));
 function form(k){const x=edit&&edit.k==k?list(k).find(i=>i.id==edit.id)||{}:{};
 return`<form data-k="${k}">`+M[k][1].map(([n,l,y],i)=>{const v=esc(x[n]??(n=='f'&&tab=='calendario'?day:''));
@@ -130,6 +135,8 @@ function recuerdo(){const F=list('fotos');if(!F.length)return'';const f=F[Math.f
 function sobres(){const mes=iso().slice(0,7);
 return`<div class="box"><h2>Presupuesto de ${nice(iso(),{month:'long'})}</h2><form data-k="sobres"><input name="t" placeholder="Apartado (p. ej. Compra)" required><input name="max" type="number" min="0.01" step="0.01" placeholder="€ al mes" required><button class="main">Crear apartado</button></form></div><div class="grid" style="min-height:0">${list('sobres').map(o=>{const G=list('dinero').filter(x=>x.s==o.id&&(x.f||'').startsWith(mes)),u=G.reduce((a,x)=>a+Math.round(x.n*100),0)/100,r=o.max-u;
 return`<div class="box sobre"><h3>${esc(o.t)}</h3><p>Gastado ${u.toFixed(2)} € de <input type="number" min="0.01" step="0.01" value="${esc(o.max)}" data-max="${o.id}" aria-label="Presupuesto mensual" style="width:100px"> €<br><b>${r>=0?'Quedan '+r.toFixed(2):'Te has pasado '+(-r).toFixed(2)} €</b></p><progress max="${+o.max}" value="${u}"></progress><form data-k="gasto" data-s="${o.id}"><input name="n" type="number" min="0.01" step="0.01" placeholder="€ gastados" required style="width:130px"><input name="f" type="date" value="${iso()}" aria-label="Fecha" required><button class="main">Apuntar</button></form>${G.map(x=>`<div class="row"><span>${nice(x.f,{day:'numeric',month:'short'})}: ${(+x.n).toFixed(2)} €</span><button data-a="del" data-k="dinero" data-id="${x.id}">${arm==x.id?'¿Borrar?':'🗑️'}</button></div>`).join('')}<p><button data-a="del" data-k="sobres" data-id="${o.id}">${arm==o.id?'¿Borrar apartado?':'Borrar apartado'}</button></p></div>`}).join('')}</div>`}
+function vistaHabitos(){const L=list('habitos');
+return`<div class="box"><h2>${M.habitos[0]}</h2>${form('habitos')}</div>${L.some(x=>x.fr!='Semanal')?'<div class="nav-sem"><button data-a="hm" data-v="-1">‹ Mes anterior</button><button data-a="hm" data-v="1">Mes siguiente ›</button></div>':''}<div class="habitos">${L.map(x=>`<div class="box"><div class="cabeza"><h3>${esc(x.t)}</h3><button data-a="edit" data-k="habitos" data-id="${x.id}" aria-label="Editar">✏️</button><button data-a="del" data-k="habitos" data-id="${x.id}">${arm==x.id?'¿Borrar?':'🗑️'}</button></div>${habito(x)}</div>`).join('')||'<p>Añade tu primer hábito arriba.</p>'}</div>`}
 function view(){const q=$('#q').value.toLowerCase();
 if(q)return'<div class="box"><h2>Resultados</h2>'+(Object.keys(M).flatMap(k=>list(k).filter(x=>(x.t+' '+(x.x||'')).toLowerCase().includes(q)).map(x=>row(k,x))).join('')||'<p>Sin resultados.</p>')+'</div>';
 if(tab=='inicio')return home();if(tab=='calendario')return calendar();
@@ -141,7 +148,8 @@ if(tab=='dinero'){const mes=list('dinero').filter(x=>(x.f||'').startsWith(iso().
 if(tab=='ia')return'<div class="box"><h2>Ayuda IA</h2><p>Se abren en otra pestaña, con tu propia cuenta.</p>'+[['ChatGPT','https://chatgpt.com'],['Claude','https://claude.ai'],['Gemini','https://gemini.google.com']].map(a=>`<p><a style="color:inherit" href="${a[1]}" target="_blank" rel="noopener">${a[0]}</a></p>`).join('')+'</div>';
 if(tab=='fotos')return fotos();
 if(tab=='ajustes')return nube()+`<div class="box"><h2>Apariencia</h2>${pick('font','Tipografía',Object.keys(FONTS),D.font)}${pick('fondo','Fondo',['Liso','Punteado','Cuadriculado'],D.fondo)}${pick('tam','Tamaño del patrón',[16,22,32],D.tam||22)}${pick('fuerza','Intensidad (%)',[15,25,40],D.fuerza||25)}${pick('deco','Adorno del saludo',['🎀','❄️','🎆','🧶','📚','🪄'],D.deco)}<p><label>Foto de portada<br><input type="file" id="portada" accept="image/*"></label></p><button data-a="noportada">Quitar portada</button></div>`+'<div class="box"><h2>Copia de seguridad</h2><p>Los datos se guardan en este navegador y, si inicias sesión, también en la nube. Copia este texto y guárdalo en un lugar seguro. Para recuperarlos, pégalo y pulsa Restaurar (sustituye lo actual).</p><textarea id="bk" rows="6"></textarea><p><button data-a="exp">Crear y copiar copia</button> <button data-a="imp">Restaurar</button></p></div>';
-return (tab=='habitos'?`<div class="box"><button data-a="hm" data-v="-1">‹ Mes anterior</button> <button data-a="hm" data-v="1">Mes siguiente ›</button></div>`:'')+section(tab)}
+if(tab=='habitos')return vistaHabitos();
+return section(tab)}
 function render(){$('#app').classList.toggle('hide',!!D.hide);document.documentElement.classList.toggle('dark',!!D.dark);
 $('#nav').innerHTML=Object.entries(tabs).map(([k,v])=>`<button data-a="tab" data-v="${k}" class="${k==tab?'on':''}">${v}</button>`).join('');
 $('#view').innerHTML=aviso()+(alertMsg?`<p class="box">${alertMsg}</p>`:'')+view();look();tick()}
@@ -234,8 +242,8 @@ addEventListener('online',sincronizar);document.addEventListener('visibilitychan
 setInterval(()=>{if(!document.hidden)sincronizar()},20000);
 let arr=null,soltado=0;
 const fin=()=>{if(!arr)return;clearTimeout(arr.t);arr.el.classList.remove('arrastrando');document.querySelectorAll('.destino').forEach(c=>c.classList.remove('destino'));arr=null};
-document.addEventListener('pointerdown',e=>{const el=e.target.closest('[data-ev]');if(!el)return;fin();arr={el,x:e.clientX,y:e.clientY,on:false};arr.t=setTimeout(()=>{arr.on=true;el.classList.add('arrastrando')},350)});
-document.addEventListener('pointermove',e=>{if(!arr)return;if(!arr.on){if(Math.hypot(e.clientX-arr.x,e.clientY-arr.y)>10)fin();return}
+document.addEventListener('pointerdown',e=>{const el=e.target.closest('[data-ev]');if(!el)return;fin();arr={el,x:e.clientX,y:e.clientY,on:false,raton:e.pointerType=='mouse'};if(!arr.raton)arr.t=setTimeout(()=>{arr.on=true;el.classList.add('arrastrando')},350)});
+document.addEventListener('pointermove',e=>{if(!arr)return;if(!arr.on){if(Math.hypot(e.clientX-arr.x,e.clientY-arr.y)<=(arr.raton?4:10))return;if(!arr.raton)return fin();arr.on=true;arr.el.classList.add('arrastrando')}
 document.querySelectorAll('.destino').forEach(c=>c.classList.remove('destino'));arr.dia=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-a="day"]');arr.dia?.classList.add('destino')});
 document.addEventListener('touchmove',e=>{if(arr?.on)e.preventDefault()},{passive:false});
 document.addEventListener('contextmenu',e=>{if(e.target.closest('[data-ev]'))e.preventDefault()});
