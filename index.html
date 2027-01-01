@@ -30,6 +30,7 @@ progress{width:90px;accent-color:var(--accent)}textarea{width:100%}
 @media(max-width:700px){.app{flex-direction:column}nav{width:auto;display:flex;overflow-x:auto;gap:5px}nav button{width:auto;white-space:nowrap}}
 .fotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}figure{margin:0;background:var(--card);border:1px solid var(--soft);padding:7px;text-align:center;overflow-wrap:anywhere}figure img,.portada{width:100%;object-fit:cover;aspect-ratio:1}.portada{aspect-ratio:3/1;border-radius:18px;margin-bottom:10px}
 dialog{border:1px solid var(--soft);border-radius:18px;background:var(--card);color:var(--ink);max-width:94vw;text-align:center}dialog img{max-width:100%;max-height:68vh}figure img{cursor:pointer}
+.scroll{overflow-x:auto}.cal{min-width:700px;grid-template-columns:repeat(7,minmax(0,1fr))}.cal button{min-height:110px;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;text-align:left;padding:6px;gap:3px;overflow:hidden}.cal.sem button{min-height:260px}.cal small.ev{display:block;background:var(--soft);color:var(--ink);border-radius:6px;padding:1px 5px;overflow-wrap:anywhere;opacity:1}button:disabled{opacity:.4}.sobre progress{width:100%}
 </style>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
@@ -62,7 +63,7 @@ let tab='inicio',edit=null,vista='Mes',day=iso(),arm='';
 const row=(k,x)=>{const info=M[k][1].slice(1).filter(f=>x[f[0]]&&f[2]!='area'&&x[f[0]]!='No').map(f=>esc(x[f[0]])+(f[0]=='n'&&k=='dinero'?' €':f[0]=='n'&&k=='metas'?' %':'')).join(', ');
 let extra='';
 if(k=='habitos'){let s=0,d=new Date;const h=x.days||{};if(!h[iso(d)])d.setDate(d.getDate()-1);while(h[iso(d)]){s++;d.setDate(d.getDate()-1)}
-extra='<br>'+[6,5,4,3,2,1,0].map(i=>{const e=new Date;e.setDate(e.getDate()-i);const v=iso(e);return`<button data-a="hab" data-id="${x.id}" data-v="${v}" class="${h[v]?'on':''}" title="${v}">${'DLMXJVS'[e.getDay()]}</button>`}).join('')+` <small>Racha: ${s}. Últimos 30 días: ${Math.round(Object.keys(h).filter(v=>h[v]&&new Date(v)>Date.now()-30*864e5).length/30*100)} %</small>`}
+extra='<br>'+[0,1,2,3,4,5,6].map(i=>{const e=new Date;e.setDate(e.getDate()-(e.getDay()+6)%7+i);const v=iso(e);return`<button data-a="hab" data-id="${x.id}" data-v="${v}" class="${h[v]?'on':''}" title="${v}" ${v>iso()?'disabled':''}>${'DLMXJVS'[e.getDay()]}</button>`}).join('')+` <small>Racha: ${s}. Últimos 30 días: ${Math.round(Object.keys(h).filter(v=>h[v]&&new Date(v)>Date.now()-30*864e5).length/30*100)} %</small>`}
 return`<div class="row ${x.ok?'done':''}">${k=='tareas'?`<input type="checkbox" data-a="ok" data-id="${x.id}" ${x.ok?'checked':''} aria-label="Completar">`:''}<span>${esc(x.t)} <small>${info}</small>${x.x?'<br>'+esc(x.x):''}${extra}</span>${k=='metas'?`<progress max="100" value="${+x.n||0}"></progress>`:''}<button data-a="edit" data-k="${k}" data-id="${x.id}" aria-label="Editar">✏️</button><button data-a="del" data-k="${k}" data-id="${x.id}">${arm==x.id?'¿Borrar?':'🗑️'}</button></div>`};
 const sorted=k=>[...list(k)].sort((a,b)=>(a.ok?1:0)-(b.ok?1:0)||String(a.f||'9').localeCompare(b.f||'9'));
 function form(k){const x=edit&&edit.k==k?list(k).find(i=>i.id==edit.id)||{}:{};
@@ -82,11 +83,13 @@ const nice=(v,o)=>at(v).toLocaleDateString('es-ES',o);
 function calendar(){const E=events(),d=at(day),y=d.getFullYear(),m=d.getMonth();
 const of=v=>E.filter(e=>e.f==v).sort((a,b)=>(a.h||'').localeCompare(b.h||'')).map(e=>`<p>${esc(e.h||'')} ${esc(e.t)}</p>`).join('')||'<p><small>Sin planes</small></p>';
 let title=nice(day,{month:'long',year:'numeric'}),body;
-if(vista=='Mes'){let c=['L','M','X','J','V','S','D'].map(x=>`<b style="text-align:center">${x}</b>`).join('')+'<i></i>'.repeat((new Date(y,m,1).getDay()+6)%7);
-for(let i=1;i<=new Date(y,m+1,0).getDate();i++){const v=iso(new Date(y,m,i));c+=`<button data-a="day" data-v="${v}" class="${v==day?'on':''}">${i}${E.some(e=>e.f==v)?' •':''}</button>`}
-body=`<div class="cal">${c}</div>`+of(day)}
+const cab=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].map(x=>`<b style="text-align:center">${x}</b>`).join('');
+const cell=v=>`<button data-a="day" data-v="${v}" class="${v==day?'on':''}"><b>${at(v).getDate()}</b>${E.filter(e=>e.f==v).sort((a,b)=>(a.h||'').localeCompare(b.h||'')).map(e=>`<small class="ev">${esc(e.h||'')} ${esc(e.t)}</small>`).join('')}</button>`;
+if(vista=='Mes'){let c=cab+'<i></i>'.repeat((new Date(y,m,1).getDay()+6)%7);
+for(let i=1;i<=new Date(y,m+1,0).getDate();i++)c+=cell(iso(new Date(y,m,i)));
+body=`<div class="scroll"><div class="cal">${c}</div></div>`}
 else if(vista=='Semana'){const l=plus(day,-((d.getDay()+6)%7));title='Semana del '+nice(l,{day:'numeric',month:'long'});
-body=[0,1,2,3,4,5,6].map(i=>{const v=plus(l,i);return`<h3>${nice(v,{weekday:'long',day:'numeric'})}</h3>`+of(v)}).join('')}
+body=`<div class="scroll"><div class="cal sem">${cab}${[0,1,2,3,4,5,6].map(i=>cell(plus(l,i))).join('')}</div></div>`}
 else{title=nice(day,{weekday:'long',day:'numeric',month:'long'});body=of(day)}
 return`<div class="box"><p>${['Mes','Semana','Día'].map(x=>`<button data-a="vista" data-v="${x}" class="${x==vista?'on':''}">${x}</button>`).join(' ')}</p><h2><button data-a="mover" data-v="-1" aria-label="Anterior">‹</button> ${title} <button data-a="mover" data-v="1" aria-label="Siguiente">›</button></h2>${body}
 <p><small>Importar calendario (.ics)</small><br><input type="file" id="ics" accept=".ics"></p><p><button data-a="icsout">Exportar calendario (.ics)</button></p><textarea id="out" rows="4" hidden aria-label="Calendario exportado"></textarea></div>`+section('eventos')}
@@ -112,11 +115,14 @@ let actual=0,azar=Math.random();
 function ver(i){const F=list('fotos'),v=$('#visor');actual=(i+F.length)%F.length;const f=F[actual];
 v.innerHTML=`<img src="${esc(f.src)}" alt="${esc(f.t)}"><p>${esc(f.t)}</p><button data-a="paso" data-v="-1" aria-label="Anterior">‹</button> <button data-a="portada">Usar de portada</button> <button data-a="cerrar">Cerrar</button> <button data-a="paso" data-v="1" aria-label="Siguiente">›</button>`;if(!v.open)v.showModal()}
 function recuerdo(){const F=list('fotos');if(!F.length)return'';const f=F[Math.floor(azar*F.length)];return`<div class="box"><h3>Un recuerdo al azar</h3><figure><img src="${esc(f.src)}" alt="${esc(f.t)}" data-a="ver" data-id="${f.id}" tabindex="0"><figcaption>${esc(f.t)}</figcaption></figure></div>`}
+function sobres(){const mes=iso().slice(0,7);
+return`<div class="box"><h2>Presupuesto de ${nice(iso(),{month:'long'})}</h2><form data-k="sobres"><input name="t" placeholder="Apartado (p. ej. Compra)" required><input name="max" type="number" min="0.01" step="0.01" placeholder="€ al mes" required><button class="main">Crear apartado</button></form></div><div class="grid" style="min-height:0">${list('sobres').map(o=>{const G=list('dinero').filter(x=>x.s==o.id&&(x.f||'').startsWith(mes)),u=G.reduce((a,x)=>a+Math.round(x.n*100),0)/100,r=o.max-u;
+return`<div class="box sobre"><h3>${esc(o.t)}</h3><p>Gastado ${u.toFixed(2)} € de <input type="number" min="0.01" step="0.01" value="${esc(o.max)}" data-max="${o.id}" aria-label="Presupuesto mensual" style="width:100px"> €<br><b>${r>=0?'Quedan '+r.toFixed(2):'Te has pasado '+(-r).toFixed(2)} €</b></p><progress max="${+o.max}" value="${u}"></progress><form data-k="gasto" data-s="${o.id}"><input name="n" type="number" min="0.01" step="0.01" placeholder="€ gastados" required style="width:130px"><input name="f" type="date" value="${iso()}" aria-label="Fecha" required><button class="main">Apuntar</button></form>${G.map(x=>`<div class="row"><span>${nice(x.f,{day:'numeric',month:'short'})}: ${(+x.n).toFixed(2)} €</span><button data-a="del" data-k="dinero" data-id="${x.id}">${arm==x.id?'¿Borrar?':'🗑️'}</button></div>`).join('')}<p><button data-a="del" data-k="sobres" data-id="${o.id}">${arm==o.id?'¿Borrar apartado?':'Borrar apartado'}</button></p></div>`}).join('')}</div>`}
 function view(){const q=$('#q').value.toLowerCase();
 if(q)return'<div class="box"><h2>Resultados</h2>'+(Object.keys(M).flatMap(k=>list(k).filter(x=>(x.t+' '+(x.x||'')).toLowerCase().includes(q)).map(x=>row(k,x))).join('')||'<p>Sin resultados.</p>')+'</div>';
 if(tab=='inicio')return home();if(tab=='calendario')return calendar();
 if(tab=='estudios'){const G=list('notas').filter(g=>g.n!==''&&+g.w>0),w=G.reduce((s,g)=>s+ +g.w,0);return section('clases')+(w?`<div class="box">Media ponderada de todo lo registrado: <b>${(G.reduce((s,g)=>s+g.n*g.w,0)/w).toFixed(2)}</b></div>`:'')+section('notas')+section('apuntes')}
-if(tab=='dinero'){const mes=list('dinero').filter(x=>(x.f||'').startsWith(iso().slice(0,7))),sum=f=>mes.filter(f).reduce((s,x)=>s+ +x.n,0),i=sum(x=>x.c=='Ingreso'),g=sum(x=>x.c.startsWith('Gasto'));return gastos(mes)+`<div class="box">Este mes: ingresos ${i.toFixed(2)} €, gastos ${g.toFixed(2)} €, diferencia <b>${(i-g).toFixed(2)} €</b></div>`+section('dinero')}
+if(tab=='dinero'){const mes=list('dinero').filter(x=>(x.f||'').startsWith(iso().slice(0,7))),sum=f=>mes.filter(f).reduce((s,x)=>s+ +x.n,0),i=sum(x=>x.c=='Ingreso'),g=sum(x=>x.c.startsWith('Gasto'));return sobres()+gastos(mes)+`<div class="box">Este mes: ingresos ${i.toFixed(2)} €, gastos ${g.toFixed(2)} €, diferencia <b>${(i-g).toFixed(2)} €</b></div>`+section('dinero')}
 if(tab=='ia')return'<div class="box"><h2>Ayuda IA</h2><p>Se abren en otra pestaña, con tu propia cuenta.</p>'+[['ChatGPT','https://chatgpt.com'],['Claude','https://claude.ai'],['Gemini','https://gemini.google.com']].map(a=>`<p><a style="color:inherit" href="${a[1]}" target="_blank" rel="noopener">${a[0]}</a></p>`).join('')+'</div>';
 if(tab=='fotos')return fotos();
 if(tab=='ajustes')return`<div class="box"><h2>Apariencia</h2>${pick('font','Tipografía',Object.keys(FONTS),D.font)}${pick('fondo','Fondo',['Liso','Punteado','Cuadriculado'],D.fondo)}${pick('tam','Tamaño del patrón',[16,22,32],D.tam||22)}${pick('fuerza','Intensidad (%)',[15,25,40],D.fuerza||25)}${pick('deco','Adorno del saludo',['🎀','❄️','🎆','🧶','📚','🪄'],D.deco)}<p><label>Foto de portada<br><input type="file" id="portada" accept="image/*"></label></p><button data-a="noportada">Quitar portada</button></div>`+'<div class="box"><h2>Copia de seguridad</h2><p>Los datos viven solo en este navegador. Copia este texto y guárdalo en un lugar seguro. Para recuperarlos, pégalo y pulsa Restaurar (sustituye lo actual).</p><textarea id="bk" rows="6"></textarea><p><button data-a="exp">Crear y copiar copia</button> <button data-a="imp">Restaurar</button></p></div>';
@@ -128,7 +134,7 @@ function tick(){const c=$('#clock');if(c)c.textContent=new Date().toLocaleString
 setInterval(tick,1000);
 function next(f,r){const d=new Date(f+'T12:00');if(r=='Mensual'){const n=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+1);d.setDate(Math.min(n,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()))}else d.setDate(d.getDate()+(r=='Semanal'?7:1));return iso(d)}
 document.addEventListener('submit',e=>{e.preventDefault();const k=e.target.dataset.k,v=Object.fromEntries(new FormData(e.target));
-if(edit&&edit.k==k){Object.assign(list(k).find(x=>x.id==edit.id)||{},v);edit=null}else list(k).push({id:Date.now()+''+list(k).length,...v});save();render()});
+if(k=='gasto'){const o=list('sobres').find(x=>x.id==e.target.dataset.s);list('dinero').push({id:Date.now()+'g',t:o.t,c:'Gasto variable',s:o.id,...v})}else if(edit&&edit.k==k){Object.assign(list(k).find(x=>x.id==edit.id)||{},v);edit=null}else list(k).push({id:Date.now()+''+list(k).length,...v});save();render()});
 document.addEventListener('click',e=>{if(e.target.id=='menu'){D.hide=!D.hide}else if(e.target.id=='mode'){D.dark=!D.dark}else{
 const b=e.target.closest('[data-a]');if(!b)return;const{a,k,id,v}=b.dataset;
 if(a=='tab'){tab=v;edit=null;$('#q').value=''}
@@ -151,6 +157,7 @@ save();render()});
 $('#q').addEventListener('input',render);
 document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.dataset.a=='ver')e.target.click()});
 document.addEventListener('change',async e=>{const{id,value}=e.target;
+if(e.target.dataset.max){const o=list('sobres').find(x=>x.id==e.target.dataset.max);if(+value>0)o.max=value;save();return render()}
 if(['font','fondo','tam','fuerza','deco'].includes(id)){D[id]=value;save();return render()}
 if(id=='foto'||id=='portada'){const file=e.target.files[0];if(!file)return;const antes=JSON.stringify(D);
 try{const src=await shrink(file,id=='foto'?800:1200);if(id=='foto')list('fotos').push({id:'f'+Date.now(),t:$('#pie').value,src});else D.portada=src;
